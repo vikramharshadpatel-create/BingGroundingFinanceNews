@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial News Analyst</title>
+    <style>
+        :root {
+            --bg: #0f1117;
+            --surface: #1a1d27;
+            --border: #2a2d3a;
+            --text: #e4e6ed;
+            --muted: #8b8fa3;
+            --accent: #4f8ff7;
+            --green: #34d399;
+            --red: #f87171;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        .container { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem; }
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 0.3rem;
+        }
+        h1 span { color: var(--accent); }
+        .subtitle { color: var(--muted); margin-bottom: 2rem; font-size: 0.95rem; }
+
+        /* Form */
+        .search-form {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+        .search-form input, .search-form select, .search-form button {
+            padding: 0.7rem 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            font-size: 0.95rem;
+        }
+        .search-form input:focus, .search-form select:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        .search-form input { flex: 1; min-width: 120px; }
+        .search-form button {
+            background: var(--accent);
+            border: none;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 0.7rem 1.8rem;
+            transition: opacity 0.2s;
+        }
+        .search-form button:hover { opacity: 0.85; }
+        .search-form button:disabled { opacity: 0.5; cursor: wait; }
+
+        /* Loading */
+        .loader {
+            display: none;
+            text-align: center;
+            padding: 3rem 0;
+            color: var(--muted);
+        }
+        .loader.active { display: block; }
+        .spinner {
+            width: 36px; height: 36px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 1rem;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Results */
+        #results { display: none; }
+        #results.active { display: block; }
+
+        .price-header {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem 2rem;
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .price-header .ticker-info h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        .price-header .ticker-info .company { color: var(--muted); font-size: 0.9rem; }
+        .price-header .live-price {
+            text-align: right;
+        }
+        .price-header .live-price .price {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--green);
+        }
+        .price-header .live-price .timestamp {
+            color: var(--muted);
+            font-size: 0.8rem;
+        }
+
+        /* Timeline */
+        .timeline { position: relative; padding-left: 2rem; }
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 7px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--border);
+        }
+        .news-item {
+            position: relative;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 1rem;
+            transition: border-color 0.2s;
+        }
+        .news-item:hover { border-color: var(--accent); }
+        .news-item::before {
+            content: '';
+            position: absolute;
+            left: -1.65rem;
+            top: 1.5rem;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--accent);
+            border: 2px solid var(--bg);
+        }
+        .news-item .meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .news-item .date {
+            font-size: 0.85rem;
+            color: var(--accent);
+            font-weight: 600;
+        }
+        .news-item .price-tag {
+            font-size: 0.85rem;
+            background: rgba(79, 143, 247, 0.12);
+            color: var(--accent);
+            padding: 0.2rem 0.6rem;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+        .news-item h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0.4rem;
+            line-height: 1.4;
+        }
+        .news-item .summary {
+            color: var(--muted);
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        .news-item .source {
+            margin-top: 0.5rem;
+            font-size: 0.8rem;
+            color: var(--muted);
+            font-style: italic;
+        }
+        .news-item .source a {
+            color: var(--accent);
+            text-decoration: none;
+            font-style: normal;
+            margin-left: 0.4rem;
+        }
+        .news-item .source a:hover { text-decoration: underline; }
+        .price-movement {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            margin-top: 0.75rem;
+            font-size: 0.82rem;
+        }
+        .price-movement span {
+            background: rgba(139, 143, 163, 0.12);
+            color: var(--muted);
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+        }
+        .price-movement span strong { color: var(--text); font-weight: 600; }
+        .price-movement .change-up { background: rgba(52, 211, 153, 0.15); color: var(--green); }
+        .price-movement .change-down { background: rgba(248, 113, 113, 0.15); color: var(--red); }
+
+        .error-msg {
+            background: rgba(248, 113, 113, 0.1);
+            border: 1px solid var(--red);
+            color: var(--red);
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            display: none;
+        }
+        .error-msg.active { display: block; }
+
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--muted);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📈 Financial <span>News Analyst</span></h1>
+        <p class="subtitle">Powered by Azure AI Agent Service &amp; Bing Grounding</p>
+
+        <form class="search-form" id="searchForm">
+            <input type="text" id="ticker" placeholder="Stock ticker (e.g. MSFT)" required
+                   maxlength="10" autocomplete="off" />
+            <select id="timeRange">
+                <option value="past 1 week">Past 1 Week</option>
+                <option value="past 2 weeks">Past 2 Weeks</option>
+                <option value="past 1 month" selected>Past 1 Month</option>
+                <option value="past 3 months">Past 3 Months</option>
+                <option value="past 6 months">Past 6 Months</option>
+                <option value="past 1 year">Past 1 Year</option>
+            </select>
+            <button type="submit" id="analyzeBtn">Analyze</button>
+        </form>
+
+        <div class="error-msg" id="errorMsg"></div>
+
+        <div class="loader" id="loader">
+            <div class="spinner"></div>
+            <p>Analyzing stock data with Bing Grounding… this may take 30-60 seconds.</p>
+        </div>
+
+        <div id="results">
+            <div class="price-header" id="priceHeader"></div>
+            <p class="section-title">📰 News Timeline</p>
+            <div class="timeline" id="timeline"></div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('searchForm');
+        const loader = document.getElementById('loader');
+        const results = document.getElementById('results');
+        const errorMsg = document.getElementById('errorMsg');
+        const priceHeader = document.getElementById('priceHeader');
+        const timeline = document.getElementById('timeline');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const ticker = document.getElementById('ticker').value.trim().toUpperCase();
+            const timeRange = document.getElementById('timeRange').value;
+            if (!ticker) return;
+
+            loader.classList.add('active');
+            results.classList.remove('active');
+            errorMsg.classList.remove('active');
+            analyzeBtn.disabled = true;
+
+            try {
+                const res = await fetch('/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ticker, time_range: timeRange }),
+                });
+
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Analysis failed');
+
+                renderResults(data);
+            } catch (err) {
+                errorMsg.textContent = `Error: ${err.message}`;
+                errorMsg.classList.add('active');
+            } finally {
+                loader.classList.remove('active');
+                analyzeBtn.disabled = false;
+            }
+        });
+
+        function renderResults(data) {
+            priceHeader.innerHTML = `
+                <div class="ticker-info">
+                    <h2>${data.ticker}</h2>
+                    <div class="company">${data.company_name || ''} · ${data.currency || 'USD'}</div>
+                    <div class="company">Range: ${data.time_range || ''}</div>
+                </div>
+                <div class="live-price">
+                    <div class="price">${data.current_price}</div>
+                    <div class="timestamp">As of ${data.current_price_timestamp || 'latest'}</div>
+                </div>`;
+
+            timeline.innerHTML = '';
+            const news = data.news || [];
+            if (news.length === 0) {
+                timeline.innerHTML = '<p style="color:var(--muted)">No news found for this period.</p>';
+            }
+            news.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'news-item';
+                const dir = (item.direction || '').toLowerCase();
+                const changeClass = dir === 'up' ? 'change-up' : dir === 'down' ? 'change-down' : '';
+                const arrow = dir === 'up' ? '▲' : dir === 'down' ? '▼' : '—';
+                const movementParts = [];
+                if (item.opening_price) movementParts.push(`<span>Open <strong>${escapeHtml(item.opening_price)}</strong></span>`);
+                if (item.closing_price) movementParts.push(`<span>Close <strong>${escapeHtml(item.closing_price)}</strong></span>`);
+                if (item.price_change || item.price_change_percent) {
+                    const chg = [item.price_change, item.price_change_percent].filter(Boolean).map(escapeHtml).join(' / ');
+                    movementParts.push(`<span class="${changeClass}"><strong>${arrow} ${chg}</strong></span>`);
+                }
+                const movementHtml = movementParts.length ? `<div class="price-movement">${movementParts.join('')}</div>` : '';
+                const sourceLink = item.url
+                    ? `<a href="${encodeURI(item.url)}" target="_blank" rel="noopener noreferrer">Read article ↗</a>`
+                    : '';
+                div.innerHTML = `
+                    <div class="meta">
+                        <span class="date">${item.date}</span>
+                        <span class="price-tag">Price: ${item.stock_price_at_time || 'N/A'}</span>
+                    </div>
+                    <h3>${escapeHtml(item.headline)}</h3>
+                    <p class="summary">${escapeHtml(item.summary || '')}</p>
+                    ${movementHtml}
+                    <p class="source">Source: ${escapeHtml(item.source || 'Unknown')}${sourceLink}</p>`;
+                timeline.appendChild(div);
+            });
+
+            results.classList.add('active');
+        }
+
+        function escapeHtml(str) {
+            const d = document.createElement('div');
+            d.textContent = str;
+            return d.innerHTML;
+        }
+    </script>
+</body>
+</html>
